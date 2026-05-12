@@ -1,0 +1,73 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "Доменная логика" {
+  class RequestHandler {
+    - _source: IRequestSource
+    + __init__(source: IRequestSource)
+    + handle(student_id, subject, body): RequestResult
+  }
+
+  class RequestResult {
+    + request_id: str
+    + message: str
+  }
+
+  interface IRequestSource {
+    + is_duplicate(student_id, subject): bool
+    + save(student_id, subject, body): str
+  }
+}
+
+package "Инфраструктура (реализации)" {
+  class DatabaseRequestSource {
+    + is_duplicate(...): bool
+    + save(...): str
+  }
+
+  class FileRequestSource {
+    + is_duplicate(...): bool
+    + save(...): str
+  }
+
+  class WebServiceRequestSource {
+    + is_duplicate(...): bool
+    + save(...): str
+  }
+}
+
+package "Граница приложения" {
+  class RequestSourceFactory {
+    + {static} create(source_type: str): IRequestSource
+  }
+
+  class main {
+    + load_config(): dict
+    + main()
+  }
+}
+
+package "Тесты" {
+  class StubRequestSource {
+    + is_duplicate(...): bool
+    + save(...): str
+  }
+}
+
+RequestHandler --> IRequestSource : использует
+RequestHandler ..> RequestResult : создаёт
+
+DatabaseRequestSource ..|> IRequestSource
+FileRequestSource ..|> IRequestSource
+WebServiceRequestSource ..|> IRequestSource
+StubRequestSource ..|> IRequestSource
+
+RequestSourceFactory ..> IRequestSource : возвращает
+RequestSourceFactory ..> DatabaseRequestSource : создаёт
+RequestSourceFactory ..> FileRequestSource : создаёт
+RequestSourceFactory ..> WebServiceRequestSource : создаёт
+
+main ..> RequestSourceFactory : вызывает
+main ..> RequestHandler : создаёт
+@enduml
